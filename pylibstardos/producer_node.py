@@ -31,7 +31,7 @@ class ProducerNode(StardosNode):
 			"data",
 			100)
 
-	def capture(self, data: SensorData):
+	def capture(self, data: Control):
 		self.get_logger().warn("capture needs to be overridden")
 	
 	def publish_sensor_data(self, content: "list[str]", metadata: dict, index: int):
