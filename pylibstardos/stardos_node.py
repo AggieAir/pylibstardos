@@ -1,0 +1,26 @@
+import rclpy
+from rclpy.node import Node 
+
+from stardos_interfaces.msg import NodeHeartbeat
+
+class StardosNode(Node):
+
+	# measured in seconds
+	heartbeat_cadence = 1 
+	heartbeat_topic = 'heartbeat'
+	heartbeat_message = NodeHeartbeat()
+
+	def __init__(self, name):
+		super().__init__(name)
+
+		self.get_logger().info(f'setting up publisher on {self.get_namespace()}/{self.heartbeat_topic}')
+		self.heartbeat_pub = self.create_publisher(
+			NodeHeartbeat,
+			self.heartbeat_topic,
+			100)
+
+		self.heartbeat_timer = self.create_timer(self.heartbeat_cadence, self.heartbeat_callback)
+
+	def heartbeat_callback(self):
+		self.get_logger().debug(f'sending heartbeat message {self.heartbeat_message}')
+		self.heartbeat_pub.publish(self.heartbeat_message)
