@@ -20,8 +20,11 @@ class StardosNode(Node):
 	def __init__(self, name):
 		super().__init__(name)
 
-		self.args = json.load(sys.stdin)
-		self.config = self.args["config"]
+		try:
+			self.args = json.load(sys.stdin)
+			self.config = self.args["config"]
+		except:
+			self.get_logger().warn("no config given")
 
 		self.get_logger().info(f'setting up publisher on {self.get_namespace()}/{self.heartbeat_topic}')
 		self.heartbeat_pub = self.create_publisher(
