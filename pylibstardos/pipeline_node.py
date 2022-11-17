@@ -17,7 +17,7 @@ def extract_pipeline_config(config_in: dict):
 
 
 class PipelineNode(StardosNode):
-	def __init__(self, name, input_topic, data_out_path=None):
+	def __init__(self, name, data_out_path=None):
 		super().__init__(name)
 		if data_out_path == None:
 			self.data_out_path = "/opt/stardos/tmp" + self.get_namespace()
@@ -28,7 +28,7 @@ class PipelineNode(StardosNode):
 
 		self.data_subscription = self.create_subscription(
 			SensorData,
-			input_topic,
+			self.args["input"],
 			self.processing_request_received_callback,
 			100)
 

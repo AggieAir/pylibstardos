@@ -1,4 +1,6 @@
 from threading import Lock
+import json
+import sys
 
 import rclpy
 from rclpy.node import Node 
@@ -12,9 +14,14 @@ class StardosNode(Node):
 	heartbeat_topic = 'heartbeat'
 	heartbeat_message = NodeHeartbeat()
 	state_mutex = Lock()
+	args: dict
+	config: dict
 
 	def __init__(self, name):
 		super().__init__(name)
+
+		self.args = json.load(sys.stdin)
+		self.config = self.args["config"]
 
 		self.get_logger().info(f'setting up publisher on {self.get_namespace()}/{self.heartbeat_topic}')
 		self.heartbeat_pub = self.create_publisher(
