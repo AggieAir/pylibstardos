@@ -1,3 +1,5 @@
+from threading import Lock
+
 import rclpy
 from rclpy.node import Node 
 
@@ -9,6 +11,7 @@ class StardosNode(Node):
 	heartbeat_cadence = 1 
 	heartbeat_topic = 'heartbeat'
 	heartbeat_message = NodeHeartbeat()
+	state_mutex = Lock()
 
 	def __init__(self, name):
 		super().__init__(name)
