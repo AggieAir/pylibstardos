@@ -1,4 +1,4 @@
-from libstardos.stardos_node import StardosNode
+from pylibstardos.stardos_node import StardosNode
 
 import json
 from datetime import datetime
