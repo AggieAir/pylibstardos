@@ -43,7 +43,7 @@ class PipelineNode(StardosNode):
 		self.work_queue_mutex = Lock()
 		self.work_queue_sem = Semaphore(0)
 
-		self.work_thread = Thread(target=PipelineNode.work_function, args=(self,))
+		self.work_thread = Thread(target=PipelineNode.work_function, args=(self,), daemon=True)
 		self.work_thread.start()
 	
 	def process(self, data: SensorData) -> None:
