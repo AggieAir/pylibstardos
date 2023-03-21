@@ -1,0 +1,36 @@
+class BitArray:
+	"""
+	Stores an array of bits using bitwise operations on an underlying integer
+	"""
+
+	def __init__(self, size: int):
+		self.size = size
+		self.data = 0
+
+	def __setitem__(self, index: int, value: bool):
+		if index < 0 or index >= self.size:
+			raise IndexError(f'Index {index} out of range')
+		if value:
+			self.data |= (1 << index)
+		else:
+			self.data &= ~(1 << index)
+
+	def __getitem__(self, index: int) -> bool:
+		if index < 0 or index >= self.size:
+			raise IndexError(f'Index {index} out of range')
+		return (self.data & (1 << index)) != 0
+
+	def __str__(self):
+		return bin(self.data)
+
+	def __repr__(self):
+		return str(self)
+
+	def to_bytes(self) -> bytes:
+		return self.data.to_bytes(self.size // 8, byteorder='big')
+
+	@staticmethod
+	def from_bytes(data: bytes) -> 'BitArray':
+		result = BitArray(len(data) * 8)
+		result.data = int.from_bytes(data, byteorder='big')
+		return result
