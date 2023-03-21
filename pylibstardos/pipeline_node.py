@@ -45,22 +45,29 @@ class PipelineNode(StardosNode):
 
 		self.work_thread = Thread(target=PipelineNode.work_function, args=(self,), daemon=True)
 		self.work_thread.start()
-	
+
 	def process(self, data: SensorData) -> None:
 		self.get_logger().warn("process needs to be overridden")
+
+	def shutdown(self) -> bool:
+		with self.work_queue_mutex:
+			result = len(self.work_queue) == 0
+		if not self.thread_exit:
+			self.thread_exit = True
+			self.work_queue_sem.release()
+		return result
 
 	def work_function(self) -> None:
 		while True:
 			self.work_queue_sem.acquire()
 			self.get_logger().debug("acquired semaphore")
 
-			if self.thread_exit:
-				return
-
 			self.get_logger().debug("getting a work order from the queue")
-			self.work_queue_mutex.acquire()
-			data = self.work_queue.popleft()
-			self.work_queue_mutex.release()
+			with self.work_queue_mutex:
+				if len(self.work_queue) == 0 and self.thread_exit:
+					return
+				data = self.work_queue.popleft()
+				queue_length = len(self.work_queue)
 
 			self.get_logger().debug("starting processing")
 			before_time = time.time_ns()
@@ -69,27 +76,19 @@ class PipelineNode(StardosNode):
 
 			performance = (after_time - before_time) // 1000000
 
-			self.state_mutex.acquire()
-			self.heartbeat_message.performance = performance
-
-			self.work_queue_mutex.acquire()
-			self.heartbeat_message.queue_length = len(self.work_queue)
-
-			self.work_queue_mutex.release()
-			self.state_mutex.release()
+			with self.state_mutex:
+				self.heartbeat_message.performance = performance
+				self.heartbeat_message.queue_length = queue_length
 
 			self.get_logger().info("Finished processing")
-	
+
 	def processing_request_received_callback(self, msg: SensorData):
 		self.get_logger().info("Got processing request")
 
-		self.state_mutex.acquire()
-		self.heartbeat_message.requests += 1
+		with self.state_mutex:
+			self.heartbeat_message.requests += 1
 
-		self.work_queue_mutex.acquire()
-		self.work_queue.append(msg)
-		self.work_queue_sem.release()
-		self.heartbeat_message.queue_length = len(self.work_queue)
-
-		self.work_queue_mutex.release()
-		self.state_mutex.release()
+			with self.work_queue_mutex:
+				self.work_queue.append(msg)
+				self.work_queue_sem.release()
+				self.heartbeat_message.queue_length = len(self.work_queue)

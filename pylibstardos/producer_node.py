@@ -16,7 +16,7 @@ class ProducerNode(StardosNode):
 		self.data_out_path = Path("/opt/stardos/tmp" + self.get_namespace())
 
 		os.makedirs(self.data_out_path, 0o777, True)
-		
+
 		capture_group = dirname(dirname(self.get_namespace()))
 
 		self.get_logger().info("setting up camera pub/sub")
@@ -33,7 +33,7 @@ class ProducerNode(StardosNode):
 
 	def capture(self, data: Control):
 		self.get_logger().warn("capture needs to be overridden")
-	
+
 	def publish_sensor_data(self, content: "list[str]", metadata: dict, index: int):
 		sd = SensorData()
 
