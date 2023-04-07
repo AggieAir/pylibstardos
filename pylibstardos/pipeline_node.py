@@ -73,6 +73,8 @@ class PipelineNode(StardosNode):
 	def __shutdown_callback(self, msg: Control):
 		self.get_logger().info("Got shutdown request")
 		self.exit_request = msg
+		# Post to the semaphore to wake up the worker thread
+		self.work_queue_sem.release()
 		# Start watching for the worker thread to exit
 		self.__exit_poll_timer = self.create_timer(1, self.__exit_poll_callback)
 
