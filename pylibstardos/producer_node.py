@@ -10,6 +10,8 @@ from pathlib import Path
 from stardos_interfaces.msg import Control
 from stardos_interfaces.msg import SensorData
 
+import rclpy
+
 class ProducerNode(StardosNode):
 	def __init__(self, name):
 		super().__init__(name)
@@ -26,13 +28,35 @@ class ProducerNode(StardosNode):
 			self.capture,
 			100)
 
+		self.shutdown_subscription = self.create_subscription(
+			Control,
+			'/mission_shutdown',
+			self.__shutdown_callback,
+			10)
+
 		self.data_publisher = self.create_publisher(
 			SensorData,
 			"data",
 			100)
 
+		self.shutdown_publisher = self.create_publisher(
+			Control,
+			'exit',
+			10)
+
 	def capture(self, data: Control):
 		self.get_logger().warn("capture needs to be overridden")
+
+	def __shutdown_callback(self, data: Control):
+		self.get_logger().info("shutting down")
+		# Tell the next node in the chain to shut down. Use the same message.
+		self.shutdown_publisher.publish(data)
+		self.cleanup()
+		self.destroy_node()
+		rclpy.shutdown()
+
+	def cleanup(self):
+		self.get_logger().warn("no cleanup is defined for this node")
 	
 	def publish_sensor_data(self, content: "list[str]", metadata: dict, index: int):
 		sd = SensorData()

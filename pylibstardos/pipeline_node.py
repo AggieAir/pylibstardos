@@ -7,7 +7,9 @@ from shutil import move
 
 from pylibstardos.stardos_node import StardosNode
 
-from stardos_interfaces.msg import SensorData
+from stardos_interfaces.msg import SensorData, Control
+
+import rclpy
 
 def extract_pipeline_config(config_in: dict):
 	if "input" not in config_in:
@@ -29,6 +31,20 @@ class PipelineNode(StardosNode):
 
 		os.makedirs(self.data_out_path, exist_ok=True)
 
+		# The shutdown topic is in the same namespace as the input topic but called "exit"
+		shutdown_topic = '/'.join(self.args["input"].split("/")[:-1]) + "/exit"
+
+		self.shutdown_subscription = self.create_subscription(
+			Control,
+			shutdown_topic,
+			self.__shutdown_callback,
+			10)
+
+		self.shutdown_publisher = self.create_publisher(
+			Control,
+			"exit",
+			10)
+
 		self.data_subscription = self.create_subscription(
 			SensorData,
 			self.args["input"],
@@ -40,7 +56,7 @@ class PipelineNode(StardosNode):
 			"data",
 			100)
 
-		self.received_exit_request: bool = False
+		self.exit_request: Optional[Control] = None
 
 		self.work_queue: deque[SensorData] = deque()
 		self.work_queue_mutex = Lock()
@@ -48,6 +64,18 @@ class PipelineNode(StardosNode):
 
 		self.work_thread = Thread(target=PipelineNode.work_function, args=(self,), daemon=True)
 		self.work_thread.start()
+
+	def __shutdown_callback(self, msg: Control):
+		self.get_logger().info("Got shutdown request")
+		self.exit_request = msg
+		# Start watching for the worker thread to exit
+		self.__exit_poll_timer = self.create_timer(1, self.__exit_poll_callback)
+
+	def __exit_poll_callback(self):
+		if not self.work_thread.is_alive():
+			self.get_logger().info("Worker thread exited")
+			self.destroy_node()
+			rclpy.shutdown()
 	
 	def process(self, data: SensorData) -> None:
 		self.get_logger().warn("process needs to be overridden")
@@ -68,9 +96,9 @@ class PipelineNode(StardosNode):
         # If the datum is a file, move it to the error directory
         move(datum, self.data_err_path)
       if not os.path.isabs(datum):
-        # If the datum is not an absolute path, it is some kind of string-encoded data.
+        # If the datum is not a file, it is some kind of string-encoded data.
         # We can log it for now.
-        # TODO: Write this to a file
+        # TODO: Write this to a file or database or something
         self.get_logger().error("Error processing data: " + datum)
 
   def work_function(self) -> None:
@@ -85,8 +113,10 @@ class PipelineNode(StardosNode):
 
       # Check if we have work to do
       with self.work_queue_mutex:
-        if len(self.work_queue) == 0 and self.received_exit_request:
+        if len(self.work_queue) == 0 and self.exit_request is not None:
           self.get_logger().info("Exiting work thread")
+          self.shutdown_publisher.publish(self.exit_request)
+          self.cleanup()
           return
         elif len(self.work_queue) == 0:
           self.get_logger().error("Work queue is empty but we have not received an exit request. Did someone release the semaphore without adding work to the queue?")
