@@ -36,4 +36,6 @@ class BitArray:
 		return result
 
 class ProcessingError(Exception):
-	pass
+
+	def __str__(self):
+		return f'Processing error: {self.args[0]}'
