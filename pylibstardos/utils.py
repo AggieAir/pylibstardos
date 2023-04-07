@@ -34,3 +34,6 @@ class BitArray:
 		result = BitArray(len(data) * 8)
 		result.data = int.from_bytes(data, byteorder='big')
 		return result
+
+class ProcessingError(Exception):
+	pass
