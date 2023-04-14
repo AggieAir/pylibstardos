@@ -1,0 +1,36 @@
+#+author: Ezri Brimhall
+
+** Overview
+
+PyLibSTARDOS is the Python library used for creating STARDOS nodes. It also contains certain utilities available for use in all STARDOS nodes.
+
+It exposes three base node classes, designed to provide provide common structure for all STARDOS nodes of their type:
+
+- =StardosNode=
+  - Used directly by capture group nodes, and derived by all other base node classes.
+
+- =ProducerNode=
+  - Used by nodes that produce data, such as camera nodes.
+
+- =PipelineNode=
+  - Used by nodes that transform or consume data delivered to them by producer nodes or other pipeline nodes.
+
+- *COMING SOON* =CoprocessorNode=
+  - Used by nodes that operate outside of the STARDOS data pipeline workflow. Generally used for nodes that aggregate information from multiple different sources, such as real-time mapping with multiple bands. Not currently implemented.
+
+It also contains the following utilities:
+
+- =BitArray=
+  - Treats an integer as an array of bits and allows for array-like operations on it. Currently does not support slicing. Useful for implementing warning bitmasks.
+
+- =ProcessingError=
+  - An exception class intended to be thrown by the =process= method of a =PipelineNode= in the event that it cannot complete a request.
+
+** Installation
+
+PyLibSTARDOS is a ROS 2 package. To install, clone it into a ROS 2 workspace's =src= directory and run =colcon build= in the workspace's root. It depends on the =stardos_interfaces= ROS 2 package.
+
+** More Information
+
+Full documentation on this package is available in the [[https://github.com/aggieair/STARDOS/wiki/pylibstardos][STARDOS Wiki]].
+
