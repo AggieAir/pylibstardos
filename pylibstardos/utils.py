@@ -1,3 +1,7 @@
+from typing import Optional
+
+from stardos_interfaces.msg import NodeHeartbeat
+
 class BitArray:
 	"""
 	Stores an array of bits using bitwise operations on an underlying integer
@@ -37,5 +41,20 @@ class BitArray:
 
 class ProcessingError(Exception):
 
+	def __init__(self, message: str, set_state: Optional[int] = None, set_warning: Optional[int] = None):
+		super().__init__(message)
+		self.message = message
+		self.set_state = set_state
+		self.warning = set_warning
+
+	def update_state(self, state: NodeHeartbeat):
+		if self.set_state is not None:
+			state.state = self.set_state
+		if self.set_warning is not None:
+			bits = BitArray(32)
+			bits.data = state.errors
+			bits[self.warning] = True
+			state.errors = bits.data
+
 	def __str__(self):
-		return f'Processing error: {self.args[0]}'
+		return f'Processing error: {self.message}'
