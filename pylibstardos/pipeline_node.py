@@ -130,7 +130,7 @@ class PipelineNode(StardosNode):
 		self.get_logger().info("Got processing request")
 
 		with self.work_queue_lock:
-			work_queue.append(msg)
+			self.work_queue.append(msg)
 			queue_length = len(self.work_queue)
 		self.work_queue_sem.release()
 
