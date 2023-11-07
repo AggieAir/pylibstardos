@@ -2,6 +2,7 @@ import os
 from collections import deque
 from threading import Lock, Semaphore, Thread
 import time
+import traceback
 
 from shutil import move
 
@@ -54,7 +55,8 @@ class PipelineNode(StardosNode):
 
 	def processing_error(self, data: SensorData, error: Exception) -> None:
 		# Log the error
-		self.get_logger().error("Exception while processing data: " + str(error))
+		self.get_logger().error("Exception while processing data: ")
+		self.get_logger().error(traceback.format_exception(error))
 		with self.state_mutex:
 			self.heartbeat_message.errors += 1
 		
