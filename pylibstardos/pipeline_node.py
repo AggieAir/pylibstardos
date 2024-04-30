@@ -118,7 +118,7 @@ class PipelineNode(StardosNode):
 
 			# End time measurement
 			after_time = time.time_ns()
-			performance = (after_time - before_time) // 1000000
+			performance = min(65535, (after_time - before_time) // 1000000)
 
 			# Update state
 			with self.state_mutex:
