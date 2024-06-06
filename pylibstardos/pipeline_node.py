@@ -87,16 +87,22 @@ class PipelineNode(StardosNode):
 	def work_function(self) -> None:
 
 		while True:
-
-
+			ary = [];
+			self.get_logger().info("[work thread] attempting to acquire the semaphore");
+			before_time = time.time_ns()
 			# Acquire semaphore
 			self.work_queue_sem.acquire()
+			after_time = time.time_ns()
+			ary.append((after_time - before_time) // 1000000);
+			self.get_logger().info("[work thread] acquired the semaphore");
 
 			# Start time measurement (we want the entire processing time, not just the time spent in the processing function)
 			before_time = time.time_ns()
 
+			before_time = time.time_ns()
 			# Check if we have work to do
 			try:
+				self.get_logger().info("[work thread] attempting to lock the work queue to get next work order");
 				with self.work_queue_lock:
 					data = self.work_queue.popleft()
 			except IndexError:
@@ -106,10 +112,18 @@ class PipelineNode(StardosNode):
 				else:
 					self.get_logger().warn("Work queue is empty but we have not received an exit request. Did someone release the semaphore without adding work to the queue?")
 					continue
+			self.get_logger().info("[work thread] locked the work queue");
+			after_time = time.time_ns()
+			ary.append((after_time - before_time) // 1000000);
 
 			# Process work
 			try:
+				self.get_logger().info("[work thread] beginning processing");
+				before_time = time.time_ns()
 				self.process(data)
+				after_time = time.time_ns()
+				ary.append((after_time - before_time) // 1000000);
+				self.get_logger().info("[work thread] finished processing");
 			except Exception as e:
 				self.processing_error(data, e)
 
@@ -117,20 +131,32 @@ class PipelineNode(StardosNode):
 			after_time = time.time_ns()
 			performance = (after_time - before_time) // 1000000
 
+			before_time = time.time_ns()
+			self.get_logger().info("[work thread] attempting to lock the state mutex");
 			# Update state
 			with self.state_mutex:
+				after_time = time.time_ns()
+				ary.append((after_time - before_time) // 1000000);
+				self.get_logger().info("[work thread] locked the state mutex");
 				# We need to acquire the lock to update the state
 				self.heartbeat_message.performance = performance
+				self.get_logger().info("[work thread] attempting to lock the work queue to get its length");
+				before_time = time.time_ns()
 				with self.work_queue_lock:
+					after_time = time.time_ns()
+					ary.append((after_time - before_time) // 1000000);
+					self.get_logger().info("[work thread] locked the work queue");
 					# queue_length is only 8 bits, so we need to cap it at 255. StarCommand
 					# will render any queue length of 255 as "255+".
 					self.heartbeat_message.queue_length = min(len(self.work_queue), 255)
+
+			self.get_logger().info(f"[performance] {ary}");
 	
 	def processing_request_received_callback(self, msg: SensorData):
 		self.get_logger().info("Got processing request")
 
 		with self.work_queue_lock:
-			work_queue.append(msg)
+			self.work_queue.append(msg)
 			queue_length = len(self.work_queue)
 		self.work_queue_sem.release()
 
